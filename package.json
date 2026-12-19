@@ -1,0 +1,23 @@
+{
+  "name": "math-tasks-db",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "База задач по математике и обработчик PDF-учебников",
+  "scripts": {
+    "init-db": "node init_db.js",
+    "sample": "node scripts/make-sample.mjs",
+    "process": "node src/cli.js process",
+    "web": "node web/server.js",
+    "web:build": "node web/export-data.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "devDependencies": {
+    "pdfkit": "^0.21.0"
+  }
+}

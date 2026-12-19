@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Математика — архив заданий и ИИ помощник</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="tabs" role="tablist" aria-label="Разделы приложения">
+        <button
+          type="button"
+          class="tab is-active"
+          id="tab-archive"
+          role="tab"
+          aria-selected="true"
+          aria-controls="panel-archive"
+          tabindex="0"
+        >Архив заданий</button>
+        <button
+          type="button"
+          class="tab"
+          id="tab-assistant"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-assistant"
+          tabindex="-1"
+        >ИИ помощник</button>
+      </div>
+    </header>
+
+    <!-- Маленькая вкладка «Сервис» справа сверху: путь к файлу .env
+         с API-ключом и очистка базы данных. Панель открывается поверх
+         страницы и не зависит от активной вкладки. -->
+    <button
+      type="button"
+      class="service-tab"
+      id="service-toggle"
+      aria-expanded="false"
+      aria-controls="service-panel"
+      title="Сервис: база данных и API-ключ"
+    >
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"></circle>
+        <path
+          d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        ></path>
+      </svg>
+      <span>Сервис</span>
+    </button>
+
+    <div class="service-panel" id="service-panel" role="dialog" aria-label="Сервис" hidden>
+      <div class="service-panel__head">
+        <h2 class="service-panel__title">Сервис</h2>
+        <button
+          type="button"
+          class="service-panel__close"
+          id="service-close"
+          title="Закрыть"
+          aria-label="Закрыть"
+        >×</button>
+      </div>
+
+      <div class="service-panel__body">
+        <section class="service-block">
+          <h3 class="service-block__title">API-ключ</h3>
+          <p class="service-block__text">Ключ хранится в файле <code>.env</code> в папке проекта:</p>
+          <div class="service-path">
+            <code class="service-path__value" id="service-env-path">…</code>
+            <button type="button" class="service-small" id="service-copy">Копировать</button>
+          </div>
+          <div class="service-row">
+            <button type="button" class="service-small" id="service-reveal">Открыть папку</button>
+            <span class="service-status" id="service-env-status"></span>
+          </div>
+          <p class="service-block__note">После изменения файла перезапустите сервер: npm run web.</p>
+        </section>
+
+        <section class="service-block service-block--danger">
+          <h3 class="service-block__title">База данных</h3>
+          <p class="service-block__text">Задач в базе: <strong id="service-problem-count">…</strong></p>
+          <p class="service-block__db" id="service-db-path"></p>
+          <button type="button" class="service-danger" id="service-clear">Очистить базу данных</button>
+          <div class="service-confirm" id="service-confirm" hidden>
+            <p class="service-confirm__text">
+              Удалить все задачи, документы и изображения? Категории сохранятся, отменить действие нельзя.
+            </p>
+            <div class="service-confirm__actions">
+              <button type="button" class="service-danger" id="service-clear-confirm">Да, очистить</button>
+              <button type="button" class="service-small" id="service-clear-cancel">Отмена</button>
+            </div>
+          </div>
+          <p class="service-status" id="service-clear-status" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+    </div>
+
+    <main class="content">
+      <section
+        class="panel"
+        id="panel-archive"
+        role="tabpanel"
+        aria-labelledby="tab-archive"
+        tabindex="0"
+      >
+        <div class="archive">
+          <div class="filters" aria-label="Фильтр задач по категориям">
+            <div class="filter">
+              <span class="filter__label" id="filter-section-label">Раздел</span>
+              <div class="multiselect" id="filter-section">
+                <button
+                  type="button"
+                  class="multiselect__button"
+                  aria-haspopup="true"
+                  aria-expanded="false"
+                  aria-controls="filter-section-panel"
+                  aria-labelledby="filter-section-label filter-section-summary"
+                  disabled
+                >
+                  <span class="multiselect__summary is-placeholder" id="filter-section-summary">Все разделы</span>
+                  <span class="multiselect__arrow" aria-hidden="true">▾</span>
+                </button>
+                <div
+                  class="multiselect__panel"
+                  id="filter-section-panel"
+                  role="group"
+                  aria-labelledby="filter-section-label"
+                  hidden
+                >
+                  <div class="multiselect__options"></div>
+                  <div class="multiselect__footer">
+                    <button type="button" class="multiselect__clear" disabled>Очистить</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="filter">
+              <span class="filter__label" id="filter-topic-label">Тема</span>
+              <div class="multiselect" id="filter-topic">
+                <button
+                  type="button"
+                  class="multiselect__button"
+                  aria-haspopup="true"
+                  aria-expanded="false"
+                  aria-controls="filter-topic-panel"
+                  aria-labelledby="filter-topic-label filter-topic-summary"
+                  disabled
+                >
+                  <span class="multiselect__summary is-placeholder" id="filter-topic-summary">Все темы</span>
+                  <span class="multiselect__arrow" aria-hidden="true">▾</span>
+                </button>
+                <div
+                  class="multiselect__panel"
+                  id="filter-topic-panel"
+                  role="group"
+                  aria-labelledby="filter-topic-label"
+                  hidden
+                >
+                  <div class="multiselect__options"></div>
+                  <div class="multiselect__footer">
+                    <button type="button" class="multiselect__clear" disabled>Очистить</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="filter">
+              <span class="filter__label" id="filter-subtopic-label">Подтема</span>
+              <div class="multiselect" id="filter-subtopic">
+                <button
+                  type="button"
+                  class="multiselect__button"
+                  aria-haspopup="true"
+                  aria-expanded="false"
+                  aria-controls="filter-subtopic-panel"
+                  aria-labelledby="filter-subtopic-label filter-subtopic-summary"
+                  disabled
+                >
+                  <span class="multiselect__summary is-placeholder" id="filter-subtopic-summary">Все подтемы</span>
+                  <span class="multiselect__arrow" aria-hidden="true">▾</span>
+                </button>
+                <div
+                  class="multiselect__panel"
+                  id="filter-subtopic-panel"
+                  role="group"
+                  aria-labelledby="filter-subtopic-label"
+                  hidden
+                >
+                  <div class="multiselect__options"></div>
+                  <div class="multiselect__footer">
+                    <button type="button" class="multiselect__clear" disabled>Очистить</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button type="button" class="button-reset" id="reset-filters" hidden>Сбросить</button>
+            <button
+              type="button"
+              class="button-generate"
+              id="generate-button"
+              title="Составить новую задачу по выбранным категориям"
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+                <path
+                  d="M12 3.2l1.7 4.9 4.9 1.7-4.9 1.7L12 16.4l-1.7-4.9-4.9-1.7 4.9-1.7L12 3.2z"
+                  fill="currentColor"
+                />
+                <path
+                  d="M18.6 14.1l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9.9-2.6z"
+                  fill="currentColor"
+                />
+              </svg>
+              <span>Сгенерировать задачу</span>
+            </button>
+            <div class="filters__status" id="problem-count" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="state" id="state-message">Загрузка задач…</div>
+
+          <div class="table-wrap" id="table-wrap" hidden>
+            <table class="problems-table">
+              <thead>
+                <tr>
+                  <th class="col-id">№</th>
+                  <th>Раздел</th>
+                  <th>Тема</th>
+                  <th>Подтема</th>
+                  <th class="col-statement">Условие</th>
+                  <th>Источник</th>
+                </tr>
+              </thead>
+              <tbody id="problems-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section
+        class="panel panel--assistant"
+        id="panel-assistant"
+        role="tabpanel"
+        aria-labelledby="tab-assistant"
+        tabindex="0"
+        hidden
+      >
+        <div class="assistant">
+          <header class="assistant__header">
+            <div class="assistant__titles">
+              <h1 class="assistant__title">ИИ помощник</h1>
+              <p class="assistant__subtitle">Вопросы по математике, разбор задач и приложенных документов.</p>
+            </div>
+            <div class="assistant__meta">
+              <span class="assistant__model" id="assistant-model" title="Модель ИИ" hidden></span>
+              <button type="button" class="assistant__new" id="assistant-new">Новый чат</button>
+            </div>
+          </header>
+
+          <div
+            class="assistant__messages"
+            id="assistant-messages"
+            role="log"
+            aria-live="polite"
+            aria-label="Сообщения чата"
+          >
+            <div class="assistant__empty" id="assistant-empty">
+              <p class="assistant__empty-title">Чем помочь?</p>
+              <p class="assistant__empty-text">
+                Спросите по математике или прикрепите фото задачи, PDF или документ —
+                помощник разберёт условие и объяснит решение.
+              </p>
+              <div class="assistant__examples">
+                <button type="button" class="assistant__example" data-prompt="Объясни, как решать квадратные уравнения, по шагам.">Объяснить тему</button>
+                <button type="button" class="assistant__example" data-prompt="Проверь моё решение задачи и найди ошибку, если она есть.">Проверить решение</button>
+                <button type="button" class="assistant__example" data-prompt="Помоги разобрать задачу с приложенного изображения.">Разобрать задачу с фото</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="assistant__composer" id="assistant-composer">
+            <div class="assistant__pending" id="assistant-pending" hidden></div>
+            <div class="assistant__row">
+              <input
+                type="file"
+                id="assistant-file"
+                class="visually-hidden"
+                multiple
+                accept="image/png,image/jpeg,image/webp,image/gif,.pdf,.docx,.txt,.md,.markdown,.csv,.tsv,.json,.log,.xml,.yaml,.yml,.tex"
+              >
+              <button
+                type="button"
+                class="assistant__attach"
+                id="assistant-attach"
+                title="Прикрепить изображение или документ"
+                aria-label="Прикрепить изображение или документ"
+              >
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+                  <path
+                    d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+              <label class="visually-hidden" for="assistant-input">Сообщение для ИИ</label>
+              <textarea
+                id="assistant-input"
+                class="assistant__input"
+                rows="1"
+                placeholder="Спросите по математике… Enter — отправить, Shift+Enter — новая строка"
+                spellcheck="true"
+              ></textarea>
+              <button type="button" class="assistant__send" id="assistant-send">Отправить</button>
+            </div>
+            <div class="assistant__status" id="assistant-status" role="status" aria-live="polite"></div>
+            <p class="assistant__limits">
+              Изображения: PNG, JPEG, WebP, GIF. Документы: PDF, DOCX, TXT, MD, CSV, JSON и другие текстовые файлы.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Нижняя панель: слева поиск по тексту задачи, справа загрузка PDF
+         для обработки; между ними остаётся свободное место (и статус). -->
+    <footer class="bottom-dock" id="bottom-dock" aria-label="Панель действий">
+      <div class="bottom-dock__inner" id="bottom-actions-slot">
+        <div class="dock-search">
+          <label class="visually-hidden" for="problem-search">Поиск по тексту задачи</label>
+          <input
+            type="search"
+            id="problem-search"
+            class="dock-search__input"
+            placeholder="Поиск по тексту задачи…"
+            autocomplete="off"
+            spellcheck="false"
+          >
+        </div>
+
+        <div class="bottom-dock__middle" id="upload-status" role="status" aria-live="polite"></div>
+
+        <div class="dock-upload">
+          <label class="dock-upload__ocr" title="Распознавать текст сканов (Windows OCR или DeepSeek)">
+            <input type="checkbox" id="upload-ocr">
+            <span>Сканы (OCR)</span>
+          </label>
+          <input
+            type="file"
+            id="upload-file"
+            class="visually-hidden"
+            accept=".pdf,application/pdf"
+          >
+          <button type="button" class="dock-upload__button" id="upload-button">
+            Загрузить PDF
+          </button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Генератор типовых задач: задача по мотивам выбранных категорий
+       и краткое/подробное решение по запросу. -->
+  <dialog class="generator" id="generator-dialog" aria-labelledby="generator-title">
+    <div class="generator__head">
+      <div class="generator__heading">
+        <h2 class="generator__title" id="generator-title">Типовая задача</h2>
+        <p class="generator__basis" id="generator-basis">На основе задач архива</p>
+      </div>
+      <button
+        type="button"
+        class="generator__close"
+        id="generator-close"
+        title="Закрыть"
+        aria-label="Закрыть"
+      >×</button>
+    </div>
+
+    <div class="generator__body" id="generator-body">
+      <div class="generator__notice" id="generator-notice" role="status" aria-live="polite" hidden></div>
+
+      <div class="generator__loading" id="generator-loading" hidden>
+        <div class="typing-dots" aria-hidden="true">
+          <span class="typing-dots__dot"></span>
+          <span class="typing-dots__dot"></span>
+          <span class="typing-dots__dot"></span>
+        </div>
+        <span>Генерируем типовую задачу…</span>
+      </div>
+
+      <div class="generator__problem" id="generator-problem" hidden>
+        <p class="generator__label">Условие</p>
+        <div class="generator__statement" id="generator-statement" tabindex="-1"></div>
+        <p class="generator__note">Задача сгенерирована ИИ и не добавляется в архив.</p>
+      </div>
+
+      <div class="generator__solution" id="generator-solution" hidden>
+        <h3 class="generator__solution-title" id="generator-solution-title"></h3>
+        <div class="generator__solution-text" id="generator-solution-text"></div>
+      </div>
+    </div>
+
+    <div class="generator__footer" id="generator-footer" hidden>
+      <button type="button" class="generator__button" id="generator-short" aria-pressed="false">
+        Краткое решение
+      </button>
+      <button type="button" class="generator__button" id="generator-detailed" aria-pressed="false">
+        Подробное решение
+      </button>
+      <button
+        type="button"
+        class="generator__button generator__button--primary"
+        id="generator-more"
+      >Ещё задача</button>
+    </div>
+  </dialog>
+
+  <!-- Снимок базы для открытия index.html напрямую как файла (file://). -->
+  <script src="./archive-data.js" defer></script>
+  <script src="./app.js" defer></script>
+  <script src="./assistant.js" defer></script>
+  <script src="./generator.js" defer></script>
+  <script src="./service.js" defer></script>
+</body>
+</html>
